@@ -1,0 +1,10 @@
+{
+  "version": "1.5.115",
+  "release_type": "full_lean",
+  "operational_script_filenames": "stable",
+  "changes": [
+    "Selective GFSv16 and CCPA reference retention matching the AI window",
+    "Older GFSv16 recovery publication limited to F000; existing stores preserved",
+    "Includes v1.5.114 delayed EAGLE lookback; recovery safeguards unchanged"
+  ]
+}
