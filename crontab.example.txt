@@ -1,0 +1,53 @@
+# OMD EVU Converter v1.5.115 — example UTC schedule.
+# Review paths, permissions, config flags and host allocation before merging.
+# Never replace a live crontab with this example or duplicate existing lanes.
+SHELL=/bin/bash
+PATH=/usr/bin:/bin
+EVU_BASE_DIR=/path/to/zarr_processing
+
+# 01 | Real-time regional / global / AI and analysis lanes (every 10 min)
+1,11,21,31,41,51 * * * * $EVU_BASE_DIR/run_model_incremental_cron.sh --fast-only >> $EVU_BASE_DIR/model_cron_errors.log 2>&1
+2,12,22,32,42,52 * * * * $EVU_BASE_DIR/run_gfs_incremental_cron.sh --fast-only >> $EVU_BASE_DIR/gfs_cron_errors.log 2>&1
+4,14,24,34,44,54 * * * * $EVU_BASE_DIR/run_ai_incremental_cron.sh --fast-only >> $EVU_BASE_DIR/ai_cron_errors.log 2>&1
+7,17,27,37,47,57 * * * * $EVU_BASE_DIR/run_multimodel_cron.sh --fresh-only >> $EVU_BASE_DIR/cron_errors.log 2>&1
+
+# 02 | Bounded catch-up lanes (twice hourly)
+20,50 * * * * $EVU_BASE_DIR/run_model_incremental_cron.sh >> $EVU_BASE_DIR/model_cron_errors.log 2>&1
+10,40 * * * * $EVU_BASE_DIR/run_gfs_incremental_cron.sh >> $EVU_BASE_DIR/gfs_cron_errors.log 2>&1
+12,42 * * * * $EVU_BASE_DIR/run_ai_incremental_cron.sh >> $EVU_BASE_DIR/ai_cron_errors.log 2>&1
+25,55 * * * * $EVU_BASE_DIR/run_multimodel_cron.sh >> $EVU_BASE_DIR/cron_errors.log 2>&1
+
+# 03 | Independent EAGLE guidance
+# 6,21,36,51 * * * * $EVU_BASE_DIR/run_eagle_incremental_cron.sh --solo >> $EVU_BASE_DIR/eagle_solo_cron_errors.log 2>&1
+# 13,28,43,58 * * * * $EVU_BASE_DIR/run_eagle_incremental_cron.sh --member000 >> $EVU_BASE_DIR/eagle_member000_cron_errors.log 2>&1
+# 9,39 * * * * nice -n 10 $EVU_BASE_DIR/run_eagle_mean_cron.sh >> $EVU_BASE_DIR/eagle_ensemble_cron_errors.log 2>&1
+
+# 04 | NBM/NDFD operational and probability guidance
+# 3,18,33,48 * * * * nice -n 8 $EVU_BASE_DIR/run_nbm_ndfd_cron.sh --nbm >> $EVU_BASE_DIR/nbm_ndfd_cron_errors.log 2>&1
+# 1,16,31,46 * * * * nice -n 8 $EVU_BASE_DIR/run_nbm_ndfd_cron.sh --ndfd >> $EVU_BASE_DIR/nbm_ndfd_cron_errors.log 2>&1
+# 0,15,30,45 * * * * $EVU_BASE_DIR/run_refs_prob_cron.sh >> $EVU_BASE_DIR/refs_prob_cron_errors.log 2>&1
+# 0,15,30,45 * * * * $EVU_BASE_DIR/run_nbm_prob_cron.sh >> $EVU_BASE_DIR/nbm_prob_cron_errors.log 2>&1
+# 8,23,38,53 * * * * nice -n 10 $EVU_BASE_DIR/run_nbm_qmd_prob_cron.sh >> $EVU_BASE_DIR/nbm_qmd_prob_cron_errors.log 2>&1
+
+# 05 | RAP soundings and surface weather
+# 5,10,15,20,25,30,35,40,45,50,55 * * * * $EVU_BASE_DIR/run_rap_sounding_cron.sh >> $EVU_BASE_DIR/rap_sounding_cron_errors.log 2>&1
+# 0,5,10,15,20,25,30,35,40,45,50,55 * * * * nice -n 10 $EVU_BASE_DIR/run_surface_weather_cron.sh >> $EVU_BASE_DIR/surface_weather_cron_errors.log 2>&1
+
+# 06 | Optional tracker and research archives (review separate archive/backup settings)
+# 20,50 * * * * nice -n 5 $EVU_BASE_DIR/run_official_track_cron.sh >> $EVU_BASE_DIR/low_tracks_cron.log 2>&1
+# 37 * * * * nice -n 10 $EVU_BASE_DIR/run_convective_research_cron.sh >> $EVU_BASE_DIR/convective_research_cron_errors.log 2>&1
+# 33 2,8,14,20 * * * nice -n 10 $EVU_BASE_DIR/run_front_reference_cron.sh >> $EVU_BASE_DIR/front_reference_cron_errors.log 2>&1
+
+# 07 | Optional event discovery (configure live weather_events_cron_config.sh first)
+# 40 5,11,17,23 * * * WEATHER_EVENT_CONFIG=$EVU_BASE_DIR/weather_events_cron_config.sh nice -n 10 $EVU_BASE_DIR/run_weather_events_cron.sh >> $EVU_BASE_DIR/weather_events_cron.log 2>&1
+
+# 08 | Optional dedicated publication (normal async OR recovery mode, not both)
+# 0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58 * * * * $EVU_BASE_DIR/run_evu_publish_cron.sh fast >> $EVU_BASE_DIR/publish_cron_errors.log 2>&1
+# 7,22,37,52 * * * * $EVU_BASE_DIR/run_evu_publish_cron.sh backfill >> $EVU_BASE_DIR/publish_cron_errors.log 2>&1
+
+# 09 | Intentionally disabled historical NBM/NDFD backfill
+# 10,40 * * * * nice -n 12 $EVU_BASE_DIR/run_nbm_ndfd_cron.sh --nbm-backfill >> $EVU_BASE_DIR/nbm_ndfd_backfill_errors.log 2>&1
+# 15,45 * * * * nice -n 12 $EVU_BASE_DIR/run_nbm_ndfd_cron.sh --ndfd-backfill >> $EVU_BASE_DIR/nbm_ndfd_backfill_errors.log 2>&1
+
+# 10 | Install separately using install_rzdm_retention_cron.sh after successful preview/apply
+# 46 */4 * * * $EVU_BASE_DIR/run_rzdm_retention_cron.sh # EVU_RZDM_RETENTION
